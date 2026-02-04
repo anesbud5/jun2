@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>공문서 작성 시스템</title>
+
+<style>
+    body {
+        margin: 0;
+        font-family: "Malgun Gothic", Arial, sans-serif;
+        background: #f4f6f8;
+    }
+
+    .container {
+        display: flex;
+        height: 100vh;
+        box-sizing: border-box;
+        padding: 20px;
+        gap: 20px;
+    }
+
+    /* 왼쪽 입력폼 */
+    .form-panel {
+        width: 35%;
+        background: #ffffff;
+        padding: 20px;
+        overflow-y: auto;
+        border: 1px solid #ccc;
+    }
+
+    .form-panel h2 {
+        margin-top: 0;
+        font-size: 18px;
+        border-bottom: 1px solid #333;
+        padding-bottom: 10px;
+    }
+
+    .form-group {
+        margin-bottom: 12px;
+    }
+
+    .form-group label {
+        display: block;
+        font-size: 13px;
+        margin-bottom: 4px;
+    }
+
+    .form-group input,
+    .form-group textarea {
+        width: 100%;
+        box-sizing: border-box;
+        padding: 6px;
+        font-size: 13px;
+    }
+
+    textarea {
+        resize: vertical;
+        min-height: 60px;
+    }
+
+    /* 오른쪽 미리보기 */
+    .preview-panel {
+        flex: 1;
+        background: #e5e5e5;
+        display: flex;
+        justify-content: center;
+        align-items: flex-start;
+        padding: 10px;
+        overflow: auto;
+    }
+
+    .a4 {
+        width: 210mm;
+        min-height: 297mm;
+        background: #fff;
+        padding: 25mm 20mm;
+        box-sizing: border-box;
+        color: #000;
+    }
+
+    .doc-header {
+        text-align: center;
+        font-size: 22px;
+        font-weight: bold;
+        margin-bottom: 30px;
+    }
+
+    .doc-info {
+        font-size: 13px;
+        line-height: 1.8;
+        margin-bottom: 20px;
+    }
+
+    .doc-title {
+        text-align: center;
+        font-size: 18px;
+        font-weight: bold;
+        margin: 30px 0;
+    }
+
+    .doc-body {
+        font-size: 14px;
+        line-height: 1.8;
+        white-space: pre-wrap;
+    }
+
+    .doc-footer {
+        margin-top: 30px;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .approval {
+        margin-top: 40px;
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .approval td {
+        border: 1px solid #000;
+        width: 50%;
+        height: 80px;
+        text-align: center;
+        vertical-align: middle;
+        font-size: 13px;
+    }
+
+    /* 버튼 영역 */
+    .buttons {
+        position: fixed;
+        bottom: 20px;
+        left: 20px;
+        display: flex;
+        gap: 10px;
+    }
+
+    .buttons button {
+        padding: 8px 14px;
+        font-size: 13px;
+        cursor: pointer;
+    }
+
+    @media print {
+        body * {
+            visibility: hidden;
+        }
+        .a4, .a4 * {
+            visibility: visible;
+        }
+        .a4 {
+            position: absolute;
+            left: 0;
+            top: 0;
+        }
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <!-- 입력폼 -->
+    <div class="form-panel">
+        <h2>공문서 입력</h2>
+
+        <div class="form-group"><label>기관 / 부서명</label><input id="org"></div>
+        <div class="form-group"><label>문서번호</label><input id="docNo"></div>
+        <div class="form-group"><label>시행일자</label><input id="date"></div>
+        <div class="form-group"><label>공개구분</label><input id="open"></div>
+        <div class="form-group"><label>수신 / 참조</label><input id="to"></div>
+        <div class="form-group"><label>제목</label><input id="title"></div>
+        <div class="form-group"><label>본문</label><textarea id="body"></textarea></div>
+        <div class="form-group"><label>붙임</label><textarea id="attach"></textarea></div>
+        <div class="form-group"><label>담당자 및 연락처</label><input id="contact"></div>
+        <div class="form-group"><label>결재란 (2칸)</label><input id="approval1" placeholder="결재자 1">
+        <input id="approval2" placeholder="결재자 2" style="margin-top:5px;"></div>
+    </div>
+
+    <!-- 미리보기 -->
+    <div class="preview-panel">
+        <div class="a4" id="preview">
+            <div class="doc-header" id="p-org"></div>
+
+            <div class="doc-info">
+                문서번호: <span id="p-docNo"></span><br>
+                시행일자: <span id="p-date"></span><br>
+                공개구분: <span id="p-open"></span><br>
+                수신 / 참조: <span id="p-to"></span>
+            </div>
+
+            <div class="doc-title" id="p-title"></div>
+
+            <div class="doc-body" id="p-body"></div>
+
+            <div class="doc-footer">
+                붙임: <span id="p-attach"></span><br><br>
+                담당자: <span id="p-contact"></span>
+            </div>
+
+            <table class="approval">
+                <tr>
+                    <td id="p-ap1"></td>
+                    <td id="p-ap2"></td>
+                </tr>
+            </table>
+        </div>
+    </div>
+</div>
+
+<div class="buttons">
+    <button onclick="saveData()">저장</button>
+    <button onclick="exportWord()">워드파일</button>
+    <button onclick="window.print()">PDF 인쇄</button>
+    <button onclick="resetData()">초기화</button>
+</div>
+
+<script>
+const fields = [
+    "org","docNo","date","open","to","title",
+    "body","attach","contact","approval1","approval2"
+];
+
+function updatePreview() {
+    fields.forEach(id => {
+        const value = document.getElementById(id).value;
+        localStorage.setItem(id, value);
+        const p = document.getElementById("p-" + id.replace("approval","ap"));
+        if (p) p.textContent = value;
+    });
+}
+
+function loadData() {
+    fields.forEach(id => {
+        const value = localStorage.getItem(id) || "";
+        document.getElementById(id).value = value;
+    });
+    updatePreview();
+}
+
+function saveData() {
+    updatePreview();
+    alert("임시 저장되었습니다.");
+}
+
+function resetData() {
+    if (!confirm("모든 내용을 초기화할까요?")) return;
+    localStorage.clear();
+    location.reload();
+}
+
+function exportWord() {
+    const content = document.getElementById("preview").innerHTML;
+    const blob = new Blob(
+        ['<html><head><meta charset="UTF-8"></head><body>' + content + '</body></html>'],
+        { type: "application/msword" }
+    );
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "공문서.doc";
+    a.click();
+}
+
+fields.forEach(id => {
+    document.getElementById(id).addEventListener("input", updatePreview);
+});
+
+loadData();
+</script>
+
+</body>
+</html>
